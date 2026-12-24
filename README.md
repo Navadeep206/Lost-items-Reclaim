@@ -126,7 +126,7 @@ npm run format:check
 npm run build
 ```
 
-The Node tests cover request validation and controller behavior for item and claim workflows. They use mocked persistence and do not replace a live MongoDB integration check.
+The Node tests cover request validation, controller behavior, and a MongoDB-backed end-to-end API workflow. The integration test starts an isolated in-memory MongoDB instance, exercises registration, item creation, private claim review, approval, and automatic decline of competing claims, then shuts the database down. It does not connect to the developer's configured database. The first test run may download a MongoDB binary for the local test process.
 
 ## AI development tool: Code0
 
@@ -149,6 +149,5 @@ The following are ideas for additional Code0 sessions, not completed activities.
 - The app currently serves one shared campus board; campus-specific tenancy and moderation are not implemented.
 - Posts do not support image uploads.
 - There are no email verification, password recovery, or notification workflows.
-- Automated tests mock persistence. Full MongoDB-backed workflow checks still need to be run with a connected database.
-- `npm audit --omit=dev` reports critical advisories in the transitive MongoDB driver and currently reports no automatic fix. The checked-in local URI uses `mongodb://`, but deployments should review the advisories and resolve the dependency path before production use.
+- Automated tests use a disposable in-memory MongoDB instance for the integration workflow; production database behavior and deployment configuration still need environment-specific verification.
 - The project has no hosted demo URL or committed screenshots yet; the example workflow above is the current demonstration guide.

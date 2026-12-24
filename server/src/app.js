@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { User, Item } from './models.js';
 import { clearAuthCookie, optionalAuth, setAuthCookie } from './auth.js';

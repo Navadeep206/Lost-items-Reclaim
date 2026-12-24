@@ -90,7 +90,7 @@ export function createMongooseItemRepository() {
 
     async updateOwned(ownerId, itemId, changes) {
       const item = await Item.findOneAndUpdate({ _id: itemId, owner: ownerId }, changes, {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
         select: '+verificationDetails',
       }).lean();
@@ -105,7 +105,7 @@ export function createMongooseItemRepository() {
       const closed = await Item.findOneAndUpdate(
         { _id: itemId, owner: ownerId, status: 'open' },
         { $set: { status: 'closed' } },
-        { new: true, runValidators: true, select: '+verificationDetails' },
+        { returnDocument: 'after', runValidators: true, select: '+verificationDetails' },
       ).lean();
       return closed ? { kind: 'closed', item: ownerItem(closed) } : { kind: 'conflict' };
     },

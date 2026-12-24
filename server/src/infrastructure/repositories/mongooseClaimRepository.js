@@ -102,7 +102,7 @@ export function createMongooseClaimRepository() {
       const updatedClaim = await Claim.findOneAndUpdate(
         { _id: claim._id, status: { $in: ['pending', 'meetup'] } },
         { $set: { status: nextStatus } },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       );
       if (!updatedClaim) return { kind: 'already_decided' };
 
