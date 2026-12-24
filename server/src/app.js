@@ -6,30 +6,16 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { User, Item, Claim } from './models.js';
 import { clearAuthCookie, requireAuth, setAuthCookie } from './auth.js';
-import {
-  claimDecisionSchema,
-  claimSchema,
-  itemSchema,
-  itemUpdateSchema,
-  loginSchema,
-  parseQuery,
-  registerSchema,
-} from './validation.js';
+import { createItemUseCases } from './application/items/itemUseCases.js';
+import { createMongooseItemRepository } from './infrastructure/repositories/mongooseItemRepository.js';
+import { createItemRouter } from './interfaces/http/routes/itemRoutes.js';
+import { claimDecisionSchema, claimSchema, loginSchema, registerSchema } from './validation.js';
 
 const asyncRoute = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
 
 function cleanUser(user) {
   return { id: String(user._id), name: user.name, email: user.email };
-}
-
-function publicItem(item) {
-  const data = item.toObject ? item.toObject() : item;
-  return {
-    ...data,
-    id: String(data._id),
-    owner: data.owner?._id ? cleanUser(data.owner) : String(data.owner),
-  };
 }
 
 export function createApp() {
@@ -114,80 +100,8 @@ export function createApp() {
     return res.status(204).end();
   });
 
-  app.get(
-    '/api/items',
-    asyncRoute(async (req, res) => {
-      const filters = parseQuery(req.query);
-      const query = { status: filters.status };
-      if (filters.type) query.type = filters.type;
-      if (filters.category) query.category = filters.category;
-      if (filters.q) query.$text = { $search: filters.q };
-      const items = await Item.find(query)
-        .select('-verificationDetails')
-        .populate('owner', 'name')
-        .sort({ occurredAt: -1 })
-        .limit(filters.limit);
-      return res.json({ items: items.map(publicItem) });
-    }),
-  );
-
-  app.get(
-    '/api/items/mine',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const items = await Item.find({ owner: req.userId })
-        .select('+verificationDetails')
-        .sort({ updatedAt: -1 });
-      return res.json({ items: items.map(publicItem) });
-    }),
-  );
-
-  app.post(
-    '/api/items',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const input = itemSchema.parse(req.body);
-      const item = await Item.create({ ...input, owner: req.userId });
-      return res.status(201).json({ item: publicItem(item) });
-    }),
-  );
-
-  app.get(
-    '/api/items/:id',
-    asyncRoute(async (req, res) => {
-      const item = await Item.findById(req.params.id).populate('owner', 'name');
-      if (!item) return res.status(404).json({ error: 'Item not found.' });
-      return res.json({ item: publicItem(item) });
-    }),
-  );
-
-  app.patch(
-    '/api/items/:id',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const changes = itemUpdateSchema.parse(req.body);
-      const item = await Item.findOneAndUpdate({ _id: req.params.id, owner: req.userId }, changes, {
-        new: true,
-        runValidators: true,
-        select: '+verificationDetails',
-      });
-      if (!item)
-        return res.status(404).json({ error: 'Item not found or you do not own this post.' });
-      return res.json({ item: publicItem(item) });
-    }),
-  );
-
-  app.delete(
-    '/api/items/:id',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const item = await Item.findOneAndDelete({ _id: req.params.id, owner: req.userId });
-      if (!item)
-        return res.status(404).json({ error: 'Item not found or you do not own this post.' });
-      await Claim.deleteMany({ item: item._id });
-      return res.status(204).end();
-    }),
-  );
+  const itemUseCases = createItemUseCases(createMongooseItemRepository());
+  app.use('/api/items', createItemRouter(itemUseCases));
 
   app.post(
     '/api/items/:id/claims',

@@ -22,7 +22,7 @@ const itemSchema = new mongoose.Schema(
     location: { type: String, required: true, trim: true, maxlength: 100 },
     occurredAt: { type: Date, required: true },
     verificationDetails: { type: String, trim: true, maxlength: 500, select: false },
-    status: { type: String, enum: ['open', 'returned'], default: 'open', index: true },
+    status: { type: String, enum: ['open', 'returned', 'closed'], default: 'open', index: true },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   },
   { timestamps: true },

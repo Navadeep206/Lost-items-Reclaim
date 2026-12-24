@@ -49,13 +49,27 @@ export const claimDecisionSchema = z
   .strict();
 
 export function parseQuery(query) {
-  return z
+  const filters = z
     .object({
       q: z.string().trim().max(100).optional().default(''),
       type: z.enum(['lost', 'found']).optional(),
       category: z.enum(itemCategories).optional(),
-      status: z.enum(['open', 'returned']).optional().default('open'),
-      limit: z.coerce.number().int().min(1).max(100).optional().default(60),
+      status: z.enum(['open', 'returned', 'closed']).optional().default('open'),
+      location: z.string().trim().min(1).max(100).optional(),
+      from: z.coerce.date().optional(),
+      to: z.coerce.date().optional(),
+      page: z.coerce.number().int().min(1).max(10000).optional().default(1),
+      limit: z.coerce.number().int().min(1).max(50).optional().default(12),
     })
     .parse(query);
+  if (filters.from && filters.to && filters.from > filters.to) {
+    throw new z.ZodError([
+      {
+        code: 'custom',
+        path: ['from'],
+        message: 'The start date must be on or before the end date.',
+      },
+    ]);
+  }
+  return filters;
 }
