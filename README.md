@@ -21,7 +21,7 @@ Foundly is a campus lost and found board where students can post missing or foun
 - React 19 and Vite
 - Zod request validation
 - JSON Web Tokens stored in HTTP-only cookies
-- Node.js built-in test runner, ESLint, and Prettier
+- Node.js built-in test runner, Vitest, Testing Library, ESLint, and Prettier
 
 ## Architecture
 
@@ -38,7 +38,9 @@ flowchart LR
 ```
 
 ```text
-client/src/                         React UI and API client
+client/src/hooks/useBoard.js        Board data, filters, and item/claim actions
+client/src/components/              React presentation components
+client/src/api.js                   Shared HTTP API client
 server/src/app.js                   Express setup, auth endpoints, error handling
 server/src/interfaces/http/         Item and claim routes/controllers
 server/src/application/             Item and claim use cases
@@ -94,6 +96,16 @@ The named Docker volume keeps local data between restarts. To remove that data a
 3. Sign in as another campus member and send a private response with details that help identify the item.
 4. Sign back in as the post owner and review the response. Request an in-person check, decline it, or approve it to mark the item returned.
 
+## Browser demo
+
+The Playwright suite runs the browser workflow against a temporary MongoDB instance:
+
+```bash
+npm run test:e2e
+```
+
+It covers account registration and sign-in, posting and editing, search and filters, closing a post, private claims, approval, and authorization errors. On a successful run, the first workflow saves a full-page screenshot to `client/public/demo/campus-board.png`. That screenshot has not been generated yet because Chromium cannot launch in the current macOS sandbox; run the command above in a normal development environment to generate it.
+
 ## API overview
 
 | Method  | Endpoint                | Purpose                               |
@@ -121,12 +133,13 @@ Run the workflow tests and project checks from the root:
 
 ```bash
 npm test
+npm run test:client
 npm run lint
 npm run format:check
 npm run build
 ```
 
-The Node tests cover request validation, controller behavior, and a MongoDB-backed end-to-end API workflow. The integration test starts an isolated in-memory MongoDB instance, exercises registration, item creation, private claim review, approval, and automatic decline of competing claims, then shuts the database down. It does not connect to the developer's configured database. The first test run may download a MongoDB binary for the local test process.
+The Node tests cover request validation, controller behavior, and a MongoDB-backed API workflow. The client tests cover board loading, filters, claim decisions, and board rendering/action delegation. The Playwright tests cover full browser workflows against an isolated in-memory MongoDB. The test instances do not connect to the developer's configured database; the first run may download a MongoDB binary for the local test process.
 
 ## AI development tool: Code0
 
@@ -150,4 +163,4 @@ The following are ideas for additional Code0 sessions, not completed activities.
 - Posts do not support image uploads.
 - There are no email verification, password recovery, or notification workflows.
 - Automated tests use a disposable in-memory MongoDB instance for the integration workflow; production database behavior and deployment configuration still need environment-specific verification.
-- The project has no hosted demo URL or committed screenshots yet; the example workflow above is the current demonstration guide.
+- The browser demo is local; a hosted application URL is not configured.

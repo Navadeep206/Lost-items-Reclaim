@@ -1,33 +1,12 @@
 import { ChevronDown, Filter, Plus, Search, X } from 'lucide-react';
-import { api } from '../api.js';
 import { categories } from '../lib/presentation.js';
 import { ClaimList, CircleAlertIcon, EmptyState, ItemCard } from './BoardCards.jsx';
 
-export function BoardSection({
-  view,
-  openNewPost,
-  query,
-  setQuery,
-  browsePage,
-  setBrowsePage,
-  typeFilter,
-  setTypeFilter,
-  categoryFilter,
-  setCategoryFilter,
-  pageError,
-  loadData,
-  received,
-  busyClaimId,
-  setBusyClaimId,
-  runAction,
-  sent,
-  loading,
-  displayItems,
-  session,
-  setModal,
-  selectView,
-  pageInfo,
-}) {
+export function BoardSection({ view, board, ui }) {
+  const { state, actions } = board;
+  const { filters } = state;
+  const displayItems = view === 'mine' ? state.myItems : state.items;
+
   return (
     <section className="board-section" id="board">
       <div className="section-heading">
@@ -53,7 +32,7 @@ export function BoardSection({
           </p>
         </div>
         {(view === 'browse' || view === 'mine') && (
-          <button className="button-outline create-small" onClick={openNewPost}>
+          <button className="button-outline create-small" onClick={ui.openNewPost}>
             <Plus size={16} /> New post
           </button>
         )}
@@ -64,22 +43,13 @@ export function BoardSection({
           <label className="search-box">
             <Search size={17} />
             <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setBrowsePage(1);
-              }}
+              value={filters.query}
+              onChange={(event) => actions.setQuery(event.target.value)}
               placeholder="Search items, places..."
               aria-label="Search lost and found posts"
             />
-            {query && (
-              <button
-                aria-label="Clear search"
-                onClick={() => {
-                  setQuery('');
-                  setBrowsePage(1);
-                }}
-              >
+            {filters.query && (
+              <button aria-label="Clear search" onClick={() => actions.setQuery('')}>
                 <X size={15} />
               </button>
             )}
@@ -88,11 +58,8 @@ export function BoardSection({
             <label className="select-wrap">
               <Filter size={15} />
               <select
-                value={typeFilter}
-                onChange={(event) => {
-                  setTypeFilter(event.target.value);
-                  setBrowsePage(1);
-                }}
+                value={filters.type}
+                onChange={(event) => actions.setTypeFilter(event.target.value)}
                 aria-label="Filter by lost or found"
               >
                 <option value="all">All posts</option>
@@ -103,11 +70,8 @@ export function BoardSection({
             </label>
             <label className="select-wrap">
               <select
-                value={categoryFilter}
-                onChange={(event) => {
-                  setCategoryFilter(event.target.value);
-                  setBrowsePage(1);
-                }}
+                value={filters.category}
+                onChange={(event) => actions.setCategoryFilter(event.target.value)}
                 aria-label="Filter by category"
               >
                 <option value="all">All categories</option>
@@ -121,44 +85,26 @@ export function BoardSection({
         </div>
       )}
 
-      {pageError && (
+      {state.error && (
         <div className="error-banner">
-          <CircleAlertIcon /> <span>{pageError}</span>
-          <button onClick={loadData}>Try again</button>
+          <CircleAlertIcon /> <span>{state.error}</span>
+          <button onClick={actions.reload}>Try again</button>
         </div>
       )}
-      {view === 'received' ? (
+      {view === 'received' && (
         <ClaimList
-          claims={received}
+          claims={state.received}
           direction="received"
-          busyClaimId={busyClaimId}
-          onDecide={async (claim, status) => {
-            setBusyClaimId(claim._id);
-            try {
-              await runAction(
-                () =>
-                  api(`/claims/${claim._id}`, {
-                    method: 'PATCH',
-                    body: { status },
-                  }),
-                status === 'meetup'
-                  ? 'In-person check requested.'
-                  : status === 'approved'
-                    ? 'Response approved. The post is marked returned.'
-                    : 'Response declined.',
-              );
-            } finally {
-              setBusyClaimId(null);
-            }
-          }}
+          busyClaimId={state.busyClaimId}
+          onDecide={actions.decideClaim}
         />
-      ) : null}
-      {view === 'sent' ? <ClaimList claims={sent} direction="sent" /> : null}
+      )}
+      {view === 'sent' && <ClaimList claims={state.sent} direction="sent" />}
       {(view === 'browse' || view === 'mine') && (
         <>
-          {loading ? (
+          {state.loading ? (
             <div className="card-grid">
-              {[1, 2, 3, 4, 5, 6].map((number) => (
+              {[0, 1, 2, 3, 4, 5].map((number) => (
                 <div className="item-skeleton" key={number}>
                   <span />
                   <span />
@@ -174,53 +120,43 @@ export function BoardSection({
                   key={item._id || item.id}
                   item={item}
                   isOwner={view === 'mine'}
-                  session={session}
-                  onRespond={() =>
-                    session ? setModal({ kind: 'claim', item }) : setModal({ kind: 'auth' })
-                  }
-                  onEdit={() => setModal({ kind: 'post', item })}
-                  onClose={() =>
-                    runAction(
-                      () =>
-                        api(`/items/${item._id || item.id}`, {
-                          method: 'DELETE',
-                        }),
-                      'Post closed. It remains in your post history.',
-                    )
-                  }
+                  session={ui.session}
+                  onRespond={() => ui.onRespond(item)}
+                  onEdit={() => ui.onEdit(item)}
+                  onClose={() => actions.closeItem(item)}
                 />
               ))}
             </div>
           ) : (
             <EmptyState
               view={view}
-              onCreate={openNewPost}
+              onCreate={ui.openNewPost}
               onBrowse={() => {
-                setQuery('');
-                setTypeFilter('all');
-                setCategoryFilter('all');
-                setBrowsePage(1);
-                selectView('browse');
+                actions.resetFilters();
+                ui.onBrowse();
               }}
             />
           )}
-          {view === 'browse' && pageInfo.totalPages > 1 && !loading && (
+          {view === 'browse' && filters.pageInfo.totalPages > 1 && !state.loading && (
             <nav className="pagination" aria-label="Browse results pages">
               <span>
-                {pageInfo.total} posts · Page {pageInfo.page} of {pageInfo.totalPages}
+                {filters.pageInfo.total} posts · Page {filters.pageInfo.page} of{' '}
+                {filters.pageInfo.totalPages}
               </span>
               <div>
                 <button
                   className="button-outline"
-                  disabled={browsePage <= 1}
-                  onClick={() => setBrowsePage((page) => Math.max(1, page - 1))}
+                  disabled={filters.page <= 1}
+                  onClick={() => actions.setPage((current) => Math.max(1, current - 1))}
                 >
                   Previous
                 </button>
                 <button
                   className="button-outline"
-                  disabled={browsePage >= pageInfo.totalPages}
-                  onClick={() => setBrowsePage((page) => Math.min(pageInfo.totalPages, page + 1))}
+                  disabled={filters.page >= filters.pageInfo.totalPages}
+                  onClick={() =>
+                    actions.setPage((current) => Math.min(filters.pageInfo.totalPages, current + 1))
+                  }
                 >
                   Next
                 </button>

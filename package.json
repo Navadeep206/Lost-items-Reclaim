@@ -15,7 +15,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm --workspace server test"
+    "test": "npm --workspace server test",
+    "test:client": "npm --workspace client test",
+    "test:e2e": "npm --workspace client run test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

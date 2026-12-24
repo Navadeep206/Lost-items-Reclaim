@@ -4,4 +4,6 @@ client/dist/
 !.env.example
 .DS_Store
 coverage/
+client/playwright-report/
+client/test-results/
 npm-debug.log*
