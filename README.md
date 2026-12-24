@@ -1,0 +1,149 @@
+# Foundly
+
+Foundly is a campus lost and found board where students can post missing or found items and respond privately with identifying details. It helps campus members reconnect belongings while keeping verification information out of public listings.
+
+## Features
+
+- Browse and search open lost and found posts.
+- Filter posts by type and category, with paginated results.
+- Create, edit, and close your own posts.
+- Add private verification details that are shown only to the post owner.
+- Register and sign in with an HTTP-only session cookie.
+- Send one private response to an open post.
+- Review responses, request an in-person check, approve a response, or decline it.
+- Mark an item returned when a response is approved and decline other active responses for that post.
+- Validate request bodies and query parameters and return consistent API errors.
+
+## Technology
+
+- MongoDB with Mongoose
+- Node.js and Express 5
+- React 19 and Vite
+- Zod request validation
+- JSON Web Tokens stored in HTTP-only cookies
+- Node.js built-in test runner, ESLint, and Prettier
+
+## Architecture
+
+The client calls the Express HTTP API. Item and claim features use separate route, controller, application use-case, and Mongoose repository layers. Mongoose models define persistence and indexes.
+
+```mermaid
+flowchart LR
+  Browser[React client] --> Routes[Express routes]
+  Routes --> Controllers[HTTP controllers]
+  Controllers --> UseCases[Application use cases]
+  UseCases --> Repositories[MongoDB repositories]
+  Repositories --> Models[Mongoose models]
+  Models --> Mongo[(MongoDB)]
+```
+
+```text
+client/src/                         React UI and API client
+server/src/app.js                   Express setup, auth endpoints, error handling
+server/src/interfaces/http/         Item and claim routes/controllers
+server/src/application/             Item and claim use cases
+server/src/infrastructure/          Mongoose repositories
+server/src/models.js                User, Item, and Claim schemas
+server/src/validation.js            Zod request schemas and query parsing
+server/test/                        Node test-runner workflow tests
+```
+
+## Requirements
+
+- Node.js 20.19+ or 22.12+ and npm
+- Docker Desktop or another local MongoDB 8 instance
+
+## Setup
+
+From the project root:
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Set `JWT_SECRET` in `.env` to a random string of at least 32 characters. The example MongoDB URI is configured for the included local Docker service.
+
+Start MongoDB:
+
+```bash
+docker compose up -d mongo
+```
+
+Start the API and React development server in separate terminals:
+
+```bash
+npm run dev:server
+npm run dev:client
+```
+
+Open the Vite URL printed in the client terminal (normally `http://localhost:5173`). The API listens on `http://localhost:4000`. Check `http://localhost:4000/health` for API and database status.
+
+To stop MongoDB:
+
+```bash
+docker compose down
+```
+
+The named Docker volume keeps local data between restarts. To remove that data as well, run `docker compose down -v`.
+
+## Example workflow
+
+1. Create an account and publish a lost or found item.
+2. Use the browse board to search and filter posts.
+3. Sign in as another campus member and send a private response with details that help identify the item.
+4. Sign back in as the post owner and review the response. Request an in-person check, decline it, or approve it to mark the item returned.
+
+## API overview
+
+| Method  | Endpoint                | Purpose                               |
+| ------- | ----------------------- | ------------------------------------- |
+| `POST`  | `/api/auth/register`    | Create an account and session         |
+| `POST`  | `/api/auth/login`       | Start a session                       |
+| `GET`   | `/api/auth/me`          | Restore the current session           |
+| `POST`  | `/api/auth/logout`      | Clear the session cookie              |
+| `GET`   | `/api/items`            | Browse and filter open posts          |
+| `GET`   | `/api/items/:id`        | Get a public post                     |
+| `GET`   | `/api/items/mine`       | List the signed-in user's posts       |
+| `POST`  | `/api/items`            | Create a post                         |
+| `PATCH` | `/api/items/:id`        | Update an owned post                  |
+| `PATCH` | `/api/items/:id/close`  | Close an open post                    |
+| `POST`  | `/api/items/:id/claims` | Send a private response               |
+| `GET`   | `/api/claims/sent`      | List responses sent by the user       |
+| `GET`   | `/api/claims/received`  | List responses to the user's posts    |
+| `PATCH` | `/api/claims/:id`       | Request a meetup, approve, or decline |
+
+`DELETE /api/items/:id` is also supported for compatibility and closes the post without deleting its history.
+
+## Tests and quality checks
+
+Run the workflow tests and project checks from the root:
+
+```bash
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+The Node tests cover request validation and controller behavior for item and claim workflows. They use mocked persistence and do not replace a live MongoDB integration check.
+
+## AI development tool: Code0
+
+The developer reports using Code0 for the initial application overview work. Codex was used afterward to review and improve maintainability, architecture, validation, and workflow tests. The implementation was independently checked with the commands above and by reviewing the route, controller, use-case, and repository boundaries.
+
+The assessment asks for 3–5 specific Code0 activities. Only the initial overview work is confirmed in the project notes available for this README. Add the actual Code0 activities and what you independently checked before submitting; do not attribute Codex work to Code0:
+
+| Code0 activity                 | What Code0 helped with                            | Independent verification and outcome                          |
+| ------------------------------ | ------------------------------------------------- | ------------------------------------------------------------- |
+| Initial application overview   | First-pass application overview work              | Reviewed the resulting UI and ran the production client build |
+| Add your actual Code0 activity | Replace with the task and prompt/context you used | Record what you reviewed or ran and the outcome               |
+| Add your actual Code0 activity | Replace with the task and prompt/context you used | Record what you reviewed or ran and the outcome               |
+
+## Known limitations
+
+- The app currently serves one shared campus board; campus-specific tenancy and moderation are not implemented.
+- Posts do not support image uploads.
+- There are no email verification, password recovery, or notification workflows.
+- Automated tests mock persistence. Full MongoDB-backed workflow checks still need to be run with a connected database.
+- The project has no hosted demo URL or committed screenshots yet; the example workflow above is the current demonstration guide.
