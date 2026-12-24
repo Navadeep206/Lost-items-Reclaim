@@ -83,6 +83,7 @@ function App() {
   const [myItems, setMyItems] = useState([]);
   const [received, setReceived] = useState([]);
   const [sent, setSent] = useState([]);
+  const [busyClaimId, setBusyClaimId] = useState(null);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -183,7 +184,7 @@ function App() {
     setModal({ kind: 'post', item: null });
   }
 
-  async function runAction(action, successMessage) {
+  async function runAction(action, successMessage, { rethrow = false } = {}) {
     try {
       await action();
       setModal(null);
@@ -192,7 +193,8 @@ function App() {
     } catch (error) {
       if (error.status === 401) signOut();
       setNotice({ kind: 'error', text: error.message });
-      throw error;
+      if (rethrow) throw error;
+      return null;
     }
   }
 
@@ -520,20 +522,26 @@ function App() {
               <ClaimList
                 claims={received}
                 direction="received"
-                onDecide={(claim, status) =>
-                  runAction(
-                    () =>
-                      api(`/claims/${claim._id}`, {
-                        method: 'PATCH',
-                        body: { status },
-                      }),
-                    status === 'meetup'
-                      ? 'In-person check requested.'
-                      : status === 'approved'
-                        ? 'Response approved. The post is marked returned.'
-                        : 'Response declined.',
-                  )
-                }
+                busyClaimId={busyClaimId}
+                onDecide={async (claim, status) => {
+                  setBusyClaimId(claim._id);
+                  try {
+                    await runAction(
+                      () =>
+                        api(`/claims/${claim._id}`, {
+                          method: 'PATCH',
+                          body: { status },
+                        }),
+                      status === 'meetup'
+                        ? 'In-person check requested.'
+                        : status === 'approved'
+                          ? 'Response approved. The post is marked returned.'
+                          : 'Response declined.',
+                    );
+                  } finally {
+                    setBusyClaimId(null);
+                  }
+                }}
               />
             ) : null}
             {view === 'sent' ? <ClaimList claims={sent} direction="sent" /> : null}
@@ -643,6 +651,7 @@ function App() {
                 else await api('/items', { method: 'POST', body });
               },
               modal.item ? 'Post updated.' : 'Your post is on the board.',
+              { rethrow: true },
             )
           }
         />
@@ -659,6 +668,7 @@ function App() {
                   body: { responseDetails },
                 }),
               'Your private response was sent.',
+              { rethrow: true },
             )
           }
         />
@@ -750,13 +760,14 @@ function ItemCard({ item, isOwner, session, onRespond, onEdit, onClose }) {
   );
 }
 
-function ClaimList({ claims, direction, onDecide }) {
+function ClaimList({ claims, direction, onDecide, busyClaimId }) {
   if (!claims.length) return <EmptyState view={direction === 'received' ? 'received' : 'sent'} />;
   return (
     <div className="claim-list">
       {claims.map((claim) => {
         const otherPerson =
           direction === 'received' ? claim.claimant?.name : claim.item?.owner?.name;
+        const isBusy = busyClaimId === claim._id;
         return (
           <article className="claim-card" key={claim._id}>
             <div className="claim-card-head">
@@ -805,17 +816,28 @@ function ClaimList({ claims, direction, onDecide }) {
             )}
             {direction === 'received' && ['pending', 'meetup'].includes(claim.status) && (
               <div className="claim-actions">
-                <button className="button-soft" onClick={() => onDecide(claim, 'meetup')}>
-                  <MapPin size={15} /> Ask to meet
-                </button>
-                <button className="button-danger-quiet" onClick={() => onDecide(claim, 'declined')}>
+                {claim.status === 'pending' && (
+                  <button
+                    className="button-soft"
+                    disabled={isBusy}
+                    onClick={() => onDecide(claim, 'meetup')}
+                  >
+                    <MapPin size={15} /> Ask to meet
+                  </button>
+                )}
+                <button
+                  className="button-danger-quiet"
+                  disabled={isBusy}
+                  onClick={() => onDecide(claim, 'declined')}
+                >
                   Decline
                 </button>
                 <button
                   className="button-primary button-approve"
+                  disabled={isBusy}
                   onClick={() => onDecide(claim, 'approved')}
                 >
-                  <Check size={15} /> Approve &amp; mark returned
+                  <Check size={15} /> {isBusy ? 'Saving…' : 'Approve & mark returned'}
                 </button>
               </div>
             )}
