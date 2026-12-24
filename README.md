@@ -134,11 +134,15 @@ The developer reports using Code0 for the initial application overview work. Cod
 
 The assessment asks for 3–5 specific Code0 activities. Only the initial overview work is confirmed in the project notes available for this README. Add the actual Code0 activities and what you independently checked before submitting; do not attribute Codex work to Code0:
 
-| Code0 activity                 | What Code0 helped with                            | Independent verification and outcome                          |
-| ------------------------------ | ------------------------------------------------- | ------------------------------------------------------------- |
-| Initial application overview   | First-pass application overview work              | Reviewed the resulting UI and ran the production client build |
-| Add your actual Code0 activity | Replace with the task and prompt/context you used | Record what you reviewed or ran and the outcome               |
-| Add your actual Code0 activity | Replace with the task and prompt/context you used | Record what you reviewed or ran and the outcome               |
+| Code0 activity               | What Code0 helped with               | Independent verification and outcome                          |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------- |
+| Initial application overview | First-pass application overview work | Reviewed the resulting UI and ran the production client build |
+
+The following are ideas for additional Code0 sessions, not completed activities. Use Code0 on the actual project, independently check its suggestions, and add only the work you really performed:
+
+- Ask Code0 to explain the item route → controller → use case → repository flow. Check its explanation against the source files.
+- Ask Code0 to review item and claim request validation. Check each suggested rule against `server/src/validation.js` and the UI forms.
+- Ask Code0 to review the workflow tests or propose an additional edge case. Run the test suite and record the result.
 
 ## Known limitations
 
@@ -146,4 +150,5 @@ The assessment asks for 3–5 specific Code0 activities. Only the initial overvi
 - Posts do not support image uploads.
 - There are no email verification, password recovery, or notification workflows.
 - Automated tests mock persistence. Full MongoDB-backed workflow checks still need to be run with a connected database.
+- `npm audit --omit=dev` reports critical advisories in the transitive MongoDB driver and currently reports no automatic fix. The checked-in local URI uses `mongodb://`, but deployments should review the advisories and resolve the dependency path before production use.
 - The project has no hosted demo URL or committed screenshots yet; the example workflow above is the current demonstration guide.
