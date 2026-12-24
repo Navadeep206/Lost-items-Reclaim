@@ -97,13 +97,12 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    localStorage.removeItem('foundry-session');
     api('/auth/me')
       .then(({ user }) => {
         if (active) setSession(user ? { user } : null);
       })
       .catch((error) => {
-        if (active && error.status !== 401) setPageError(error.message);
+        if (active) setPageError(error.message);
       });
     return () => {
       active = false;

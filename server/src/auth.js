@@ -8,7 +8,7 @@ const cookieOptions = {
   path: '/',
 };
 
-export function createToken(userId) {
+function createToken(userId) {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error('JWT_SECRET must be set to at least 32 characters.');
