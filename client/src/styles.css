@@ -1032,6 +1032,23 @@ h2 {
   color: #37795a;
   background: #eaf2eb;
 }
+.pagination {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #7c877f;
+  font-size: 10px;
+}
+.pagination > div {
+  display: flex;
+  gap: 7px;
+}
+.pagination .button-outline {
+  min-height: 32px;
+  padding: 0 11px;
+}
 .private-note {
   margin: 1px 0 0;
   padding: 7px 8px;
@@ -1846,6 +1863,10 @@ h2 {
     line-height: 1.5;
   }
   .filter-toolbar {
+    flex-direction: column;
+  }
+  .pagination {
+    align-items: flex-start;
     flex-direction: column;
   }
   .search-box {

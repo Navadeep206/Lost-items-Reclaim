@@ -26,7 +26,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Trash2,
   UserRound,
   WalletCards,
   X,
@@ -87,6 +86,8 @@ function App() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [browsePage, setBrowsePage] = useState(1);
+  const [pageInfo, setPageInfo] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
   const [notice, setNotice] = useState(null);
@@ -116,8 +117,14 @@ function App() {
       if (query.trim()) filters.set('q', query.trim());
       if (typeFilter !== 'all') filters.set('type', typeFilter);
       if (categoryFilter !== 'all') filters.set('category', categoryFilter);
+      filters.set('page', String(browsePage));
       const publicResult = await api(`/items?${filters.toString()}`);
       setItems(publicResult.items);
+      setPageInfo({
+        page: publicResult.page,
+        totalPages: publicResult.totalPages,
+        total: publicResult.total,
+      });
       if (session) {
         const [mineResult, receivedResult, sentResult] = await Promise.all([
           api('/items/mine'),
@@ -142,7 +149,7 @@ function App() {
     } finally {
       setLoading(false);
     }
-  }, [query, typeFilter, categoryFilter, session]);
+  }, [query, typeFilter, categoryFilter, browsePage, session]);
 
   useEffect(() => {
     loadData();
@@ -447,12 +454,21 @@ function App() {
                   <Search size={17} />
                   <input
                     value={query}
-                    onChange={(event) => setQuery(event.target.value)}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setBrowsePage(1);
+                    }}
                     placeholder="Search items, places..."
                     aria-label="Search lost and found posts"
                   />
                   {query && (
-                    <button aria-label="Clear search" onClick={() => setQuery('')}>
+                    <button
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setQuery('');
+                        setBrowsePage(1);
+                      }}
+                    >
                       <X size={15} />
                     </button>
                   )}
@@ -462,7 +478,10 @@ function App() {
                     <Filter size={15} />
                     <select
                       value={typeFilter}
-                      onChange={(event) => setTypeFilter(event.target.value)}
+                      onChange={(event) => {
+                        setTypeFilter(event.target.value);
+                        setBrowsePage(1);
+                      }}
                       aria-label="Filter by lost or found"
                     >
                       <option value="all">All posts</option>
@@ -474,7 +493,10 @@ function App() {
                   <label className="select-wrap">
                     <select
                       value={categoryFilter}
-                      onChange={(event) => setCategoryFilter(event.target.value)}
+                      onChange={(event) => {
+                        setCategoryFilter(event.target.value);
+                        setBrowsePage(1);
+                      }}
                       aria-label="Filter by category"
                     >
                       <option value="all">All categories</option>
@@ -540,13 +562,13 @@ function App() {
                           session ? setModal({ kind: 'claim', item }) : setModal({ kind: 'auth' })
                         }
                         onEdit={() => setModal({ kind: 'post', item })}
-                        onDelete={() =>
+                        onClose={() =>
                           runAction(
                             () =>
                               api(`/items/${item._id || item.id}`, {
                                 method: 'DELETE',
                               }),
-                            'Post deleted.',
+                            'Post closed. It remains in your post history.',
                           )
                         }
                       />
@@ -556,8 +578,39 @@ function App() {
                   <EmptyState
                     view={view}
                     onCreate={openNewPost}
-                    onBrowse={() => selectView('browse')}
+                    onBrowse={() => {
+                      setQuery('');
+                      setTypeFilter('all');
+                      setCategoryFilter('all');
+                      setBrowsePage(1);
+                      selectView('browse');
+                    }}
                   />
+                )}
+                {view === 'browse' && pageInfo.totalPages > 1 && !loading && (
+                  <nav className="pagination" aria-label="Browse results pages">
+                    <span>
+                      {pageInfo.total} posts · Page {pageInfo.page} of {pageInfo.totalPages}
+                    </span>
+                    <div>
+                      <button
+                        className="button-outline"
+                        disabled={browsePage <= 1}
+                        onClick={() => setBrowsePage((page) => Math.max(1, page - 1))}
+                      >
+                        Previous
+                      </button>
+                      <button
+                        className="button-outline"
+                        disabled={browsePage >= pageInfo.totalPages}
+                        onClick={() =>
+                          setBrowsePage((page) => Math.min(pageInfo.totalPages, page + 1))
+                        }
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </nav>
                 )}
               </>
             )}
@@ -625,7 +678,7 @@ function App() {
   );
 }
 
-function ItemCard({ item, isOwner, session, onRespond, onEdit, onDelete }) {
+function ItemCard({ item, isOwner, session, onRespond, onEdit, onClose }) {
   const Icon = categoryIcon[item.category] || Sparkles;
   const isLost = item.type === 'lost';
   return (
@@ -656,16 +709,23 @@ function ItemCard({ item, isOwner, session, onRespond, onEdit, onDelete }) {
       <div className="item-card-bottom">
         {isOwner ? (
           <>
-            <span className={`owner-status ${item.status === 'returned' ? 'done' : ''}`}>
-              <i /> {item.status === 'returned' ? 'Returned' : 'Open'}
+            <span className={`owner-status ${item.status !== 'open' ? 'done' : ''}`}>
+              <i />{' '}
+              {item.status === 'returned'
+                ? 'Returned'
+                : item.status === 'closed'
+                  ? 'Closed'
+                  : 'Open'}
             </span>
             <div className="owner-controls">
               <button aria-label="Edit post" onClick={onEdit}>
                 <Eye size={16} />
               </button>
-              <button aria-label="Delete post" onClick={onDelete}>
-                <Trash2 size={16} />
-              </button>
+              {item.status === 'open' && (
+                <button aria-label="Close post" title="Close post" onClick={onClose}>
+                  <CheckCircle2 size={16} />
+                </button>
+              )}
             </div>
           </>
         ) : (
