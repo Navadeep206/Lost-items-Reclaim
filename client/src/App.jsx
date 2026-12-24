@@ -78,13 +78,7 @@ const categoryIcon = {
 };
 
 function App() {
-  const [session, setSession] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('foundry-session')) || null;
-    } catch {
-      return null;
-    }
-  });
+  const [session, setSession] = useState(null);
   const [view, setView] = useState('browse');
   const [items, setItems] = useState([]);
   const [myItems, setMyItems] = useState([]);
@@ -99,6 +93,21 @@ function App() {
   const [modal, setModal] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    localStorage.removeItem('foundry-session');
+    api('/auth/me')
+      .then(({ user }) => {
+        if (active) setSession({ user });
+      })
+      .catch((error) => {
+        if (active && error.status !== 401) setPageError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setPageError('');
@@ -109,11 +118,11 @@ function App() {
       if (categoryFilter !== 'all') filters.set('category', categoryFilter);
       const publicResult = await api(`/items?${filters.toString()}`);
       setItems(publicResult.items);
-      if (session?.token) {
+      if (session) {
         const [mineResult, receivedResult, sentResult] = await Promise.all([
-          api('/items/mine', { token: session.token }),
-          api('/claims/received', { token: session.token }),
-          api('/claims/sent', { token: session.token }),
+          api('/items/mine'),
+          api('/claims/received'),
+          api('/claims/sent'),
         ]);
         setMyItems(mineResult.items);
         setReceived(receivedResult.claims);
@@ -125,7 +134,6 @@ function App() {
       }
     } catch (error) {
       if (error.status === 401 && session) {
-        localStorage.removeItem('foundry-session');
         setSession(null);
         setPageError('Your session expired. Please sign in again.');
       } else {
@@ -152,9 +160,9 @@ function App() {
   ).length;
 
   function signOut() {
-    localStorage.removeItem('foundry-session');
     setSession(null);
     setView('browse');
+    api('/auth/logout', { method: 'POST' }).catch(() => {});
     setNotice({ kind: 'success', text: 'You’re signed out.' });
   }
 
@@ -182,8 +190,7 @@ function App() {
   }
 
   function handleAuthSuccess(nextSession) {
-    const value = { token: nextSession.token, user: nextSession.user };
-    localStorage.setItem('foundry-session', JSON.stringify(value));
+    const value = { user: nextSession.user };
     setSession(value);
     setView('browse');
     setModal(null);
@@ -496,7 +503,6 @@ function App() {
                     () =>
                       api(`/claims/${claim._id}`, {
                         method: 'PATCH',
-                        token: session.token,
                         body: { status },
                       }),
                     status === 'meetup'
@@ -539,7 +545,6 @@ function App() {
                             () =>
                               api(`/items/${item._id || item.id}`, {
                                 method: 'DELETE',
-                                token: session.token,
                               }),
                             'Post deleted.',
                           )
@@ -580,10 +585,9 @@ function App() {
                 if (modal.item)
                   await api(`/items/${modal.item._id || modal.item.id}`, {
                     method: 'PATCH',
-                    token: session.token,
                     body,
                   });
-                else await api('/items', { method: 'POST', token: session.token, body });
+                else await api('/items', { method: 'POST', body });
               },
               modal.item ? 'Post updated.' : 'Your post is on the board.',
             )
@@ -599,7 +603,6 @@ function App() {
               () =>
                 api(`/items/${modal.item._id || modal.item.id}/claims`, {
                   method: 'POST',
-                  token: session.token,
                   body: { responseDetails },
                 }),
               'Your private response was sent.',

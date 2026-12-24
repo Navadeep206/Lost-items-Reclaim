@@ -1,10 +1,11 @@
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { User, Item, Claim } from './models.js';
-import { createToken, requireAuth } from './auth.js';
+import { clearAuthCookie, requireAuth, setAuthCookie } from './auth.js';
 import {
   claimDecisionSchema,
   claimSchema,
@@ -35,8 +36,14 @@ export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+  app.use(
+    cors({
+      origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+      credentials: true,
+    }),
+  );
   app.use(express.json({ limit: '32kb' }));
+  app.use(cookieParser());
   app.use(
     '/api',
     rateLimit({
@@ -64,9 +71,8 @@ export function createApp() {
       const passwordHash = await bcrypt.hash(input.password, 12);
       try {
         const user = await User.create({ name: input.name, email, passwordHash });
-        return res
-          .status(201)
-          .json({ token: createToken(String(user._id)), user: cleanUser(user) });
+        setAuthCookie(res, String(user._id));
+        return res.status(201).json({ user: cleanUser(user) });
       } catch (error) {
         if (error?.code === 11000)
           return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -83,9 +89,30 @@ export function createApp() {
       if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
         return res.status(401).json({ error: 'Email or password is incorrect.' });
       }
-      return res.json({ token: createToken(String(user._id)), user: cleanUser(user) });
+      setAuthCookie(res, String(user._id));
+      return res.json({ user: cleanUser(user) });
     }),
   );
+
+  app.get(
+    '/api/auth/me',
+    requireAuth,
+    asyncRoute(async (req, res) => {
+      const user = await User.findById(req.userId);
+      if (!user) {
+        clearAuthCookie(res);
+        return res
+          .status(401)
+          .json({ error: 'Your account is no longer available. Sign in again.' });
+      }
+      return res.json({ user: cleanUser(user) });
+    }),
+  );
+
+  app.post('/api/auth/logout', (_req, res) => {
+    clearAuthCookie(res);
+    return res.status(204).end();
+  });
 
   app.get(
     '/api/items',
