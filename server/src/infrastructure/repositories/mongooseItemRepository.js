@@ -54,7 +54,8 @@ export function createMongooseItemRepository() {
           .populate('owner', 'name')
           .sort({ occurredAt: -1, _id: -1 })
           .skip((filters.page - 1) * filters.limit)
-          .limit(filters.limit),
+          .limit(filters.limit)
+          .lean(),
         Item.countDocuments(query),
       ]);
       return {
@@ -69,14 +70,16 @@ export function createMongooseItemRepository() {
     async getPublic(itemId) {
       const item = await Item.findById(itemId)
         .select('-verificationDetails')
-        .populate('owner', 'name');
+        .populate('owner', 'name')
+        .lean();
       return item ? publicItem(item) : null;
     },
 
     async listOwned(ownerId) {
       const items = await Item.find({ owner: ownerId })
         .select('+verificationDetails')
-        .sort({ updatedAt: -1 });
+        .sort({ updatedAt: -1 })
+        .lean();
       return items.map(ownerItem);
     },
 
@@ -90,12 +93,12 @@ export function createMongooseItemRepository() {
         new: true,
         runValidators: true,
         select: '+verificationDetails',
-      });
+      }).lean();
       return item ? ownerItem(item) : null;
     },
 
     async closeOwned(ownerId, itemId) {
-      const item = await Item.findOne({ _id: itemId, owner: ownerId }).select('status');
+      const item = await Item.findOne({ _id: itemId, owner: ownerId }).select('status').lean();
       if (!item) return { kind: 'not_found' };
       if (item.status !== 'open') return { kind: 'conflict' };
 
@@ -103,7 +106,7 @@ export function createMongooseItemRepository() {
         { _id: itemId, owner: ownerId, status: 'open' },
         { $set: { status: 'closed' } },
         { new: true, runValidators: true, select: '+verificationDetails' },
-      );
+      ).lean();
       return closed ? { kind: 'closed', item: ownerItem(closed) } : { kind: 'conflict' };
     },
   };

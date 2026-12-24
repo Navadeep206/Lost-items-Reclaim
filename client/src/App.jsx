@@ -33,6 +33,7 @@ import {
 import { api } from './api.js';
 
 const categories = ['Electronics', 'Bags', 'Keys', 'Clothing', 'Cards', 'Books', 'Other'];
+const dateFormatter = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
 const emptyPost = {
   type: 'lost',
   title: '',
@@ -45,7 +46,7 @@ const emptyPost = {
 
 function formatDate(value) {
   if (!value) return 'Date not added';
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(value));
+  return dateFormatter.format(new Date(value));
 }
 
 function relativeDate(value) {

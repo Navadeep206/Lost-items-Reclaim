@@ -42,7 +42,7 @@ function publicClaim(claim) {
 export function createMongooseClaimRepository() {
   return {
     async createForItem(itemId, claimantId, responseDetails) {
-      const item = await Item.findOne({ _id: itemId, status: 'open' }).select('owner');
+      const item = await Item.findOne({ _id: itemId, status: 'open' }).select('owner').lean();
       if (!item) return { kind: 'item_unavailable' };
       if (String(item.owner) === claimantId) return { kind: 'own_item' };
 
@@ -63,7 +63,8 @@ export function createMongooseClaimRepository() {
           select: 'type title category location status owner',
           populate: { path: 'owner', select: 'name' },
         })
-        .sort({ createdAt: -1, _id: -1 });
+        .sort({ createdAt: -1, _id: -1 })
+        .lean();
       return claims.map(publicClaim);
     },
 
@@ -76,12 +77,13 @@ export function createMongooseClaimRepository() {
           path: 'item',
           select: '+verificationDetails type title category location status',
         })
-        .sort({ createdAt: -1, _id: -1 });
+        .sort({ createdAt: -1, _id: -1 })
+        .lean();
       return claims.map(publicClaim);
     },
 
     async decide(ownerId, claimId, nextStatus) {
-      const claim = await Claim.findById(claimId).populate('item');
+      const claim = await Claim.findById(claimId).populate('item').lean();
       if (!claim) return { kind: 'not_found' };
       if (!claim.item || String(claim.item.owner) !== ownerId) return { kind: 'forbidden' };
       if (!['pending', 'meetup'].includes(claim.status)) return { kind: 'already_decided' };
