@@ -4,12 +4,15 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
-import { User, Item, Claim } from './models.js';
+import { User, Item } from './models.js';
 import { clearAuthCookie, requireAuth, setAuthCookie } from './auth.js';
 import { createItemUseCases } from './application/items/itemUseCases.js';
 import { createMongooseItemRepository } from './infrastructure/repositories/mongooseItemRepository.js';
 import { createItemRouter } from './interfaces/http/routes/itemRoutes.js';
-import { claimDecisionSchema, claimSchema, loginSchema, registerSchema } from './validation.js';
+import { createClaimUseCases } from './application/claims/claimUseCases.js';
+import { createMongooseClaimRepository } from './infrastructure/repositories/mongooseClaimRepository.js';
+import { createClaimRouter } from './interfaces/http/routes/claimRoutes.js';
+import { loginSchema, registerSchema } from './validation.js';
 
 const asyncRoute = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch(next);
@@ -102,88 +105,8 @@ export function createApp() {
 
   const itemUseCases = createItemUseCases(createMongooseItemRepository());
   app.use('/api/items', createItemRouter(itemUseCases));
-
-  app.post(
-    '/api/items/:id/claims',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const input = claimSchema.parse(req.body);
-      const item = await Item.findOne({ _id: req.params.id, status: 'open' });
-      if (!item) return res.status(404).json({ error: 'This post is no longer open.' });
-      if (String(item.owner) === req.userId)
-        return res.status(403).json({ error: 'You cannot respond to your own post.' });
-      try {
-        const claim = await Claim.create({
-          item: item._id,
-          claimant: req.userId,
-          responseDetails: input.responseDetails,
-        });
-        return res
-          .status(201)
-          .json({ claim: { id: String(claim._id), item: String(item._id), status: claim.status } });
-      } catch (error) {
-        if (error?.code === 11000)
-          return res.status(409).json({ error: 'You already responded to this post.' });
-        throw error;
-      }
-    }),
-  );
-
-  app.get(
-    '/api/claims/sent',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const claims = await Claim.find({ claimant: req.userId })
-        .select('+responseDetails')
-        .populate({ path: 'item', select: 'type title category location status owner' })
-        .sort({ createdAt: -1 });
-      return res.json({ claims });
-    }),
-  );
-
-  app.get(
-    '/api/claims/received',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const ownedItems = await Item.find({ owner: req.userId }).select('_id');
-      const claims = await Claim.find({ item: { $in: ownedItems.map((item) => item._id) } })
-        .select('+responseDetails')
-        .populate({ path: 'claimant', select: 'name' })
-        .populate({
-          path: 'item',
-          select: '+verificationDetails type title category location status',
-        })
-        .sort({ createdAt: -1 });
-      return res.json({ claims });
-    }),
-  );
-
-  app.patch(
-    '/api/claims/:id',
-    requireAuth,
-    asyncRoute(async (req, res) => {
-      const { status } = claimDecisionSchema.parse(req.body);
-      const claim = await Claim.findById(req.params.id).populate('item');
-      if (!claim) return res.status(404).json({ error: 'Claim not found.' });
-      if (String(claim.item.owner) !== req.userId)
-        return res.status(403).json({ error: 'Only the post owner can review this response.' });
-      if (['approved', 'declined'].includes(claim.status))
-        return res.status(409).json({ error: 'This response has already been decided.' });
-      claim.status = status;
-      await claim.save();
-      if (status === 'approved') {
-        await Item.updateOne(
-          { _id: claim.item._id, owner: req.userId },
-          { $set: { status: 'returned' } },
-        );
-        await Claim.updateMany(
-          { item: claim.item._id, _id: { $ne: claim._id }, status: { $in: ['pending', 'meetup'] } },
-          { $set: { status: 'declined' } },
-        );
-      }
-      return res.json({ claim: { id: String(claim._id), status: claim.status } });
-    }),
-  );
+  const claimUseCases = createClaimUseCases(createMongooseClaimRepository());
+  app.use('/api', createClaimRouter(claimUseCases));
 
   app.use((req, res) => res.status(404).json({ error: `No route for ${req.method} ${req.path}.` }));
   app.use((error, _req, res, _next) => {
