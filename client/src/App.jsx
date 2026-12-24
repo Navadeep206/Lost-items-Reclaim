@@ -178,7 +178,6 @@ function App() {
             displayItems={displayItems}
             session={session}
             setModal={setModal}
-            api={api}
             selectView={selectView}
             pageInfo={pageInfo}
           />
