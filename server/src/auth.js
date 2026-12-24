@@ -41,3 +41,18 @@ export function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Your session is invalid or expired. Sign in again.' });
   }
 }
+
+export function optionalAuth(req, res, next) {
+  const token = req.cookies?.[AUTH_COOKIE];
+  if (!token) {
+    req.userId = null;
+    return next();
+  }
+  try {
+    req.userId = jwt.verify(token, process.env.JWT_SECRET).sub;
+  } catch {
+    clearAuthCookie(res);
+    req.userId = null;
+  }
+  return next();
+}

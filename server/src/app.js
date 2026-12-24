@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { User, Item } from './models.js';
-import { clearAuthCookie, requireAuth, setAuthCookie } from './auth.js';
+import { clearAuthCookie, optionalAuth, setAuthCookie } from './auth.js';
 import { createItemUseCases } from './application/items/itemUseCases.js';
 import { createMongooseItemRepository } from './infrastructure/repositories/mongooseItemRepository.js';
 import { createItemRouter } from './interfaces/http/routes/itemRoutes.js';
@@ -85,14 +85,13 @@ export function createApp() {
 
   app.get(
     '/api/auth/me',
-    requireAuth,
+    optionalAuth,
     asyncRoute(async (req, res) => {
+      if (!req.userId) return res.json({ user: null });
       const user = await User.findById(req.userId);
       if (!user) {
         clearAuthCookie(res);
-        return res
-          .status(401)
-          .json({ error: 'Your account is no longer available. Sign in again.' });
+        return res.json({ user: null });
       }
       return res.json({ user: cleanUser(user) });
     }),
