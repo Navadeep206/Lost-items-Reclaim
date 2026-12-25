@@ -23,7 +23,7 @@ export function AuthModal({ onClose, onSuccess }) {
     try {
       const result = await api(`/auth/${mode === 'login' ? 'login' : 'register'}`, {
         method: 'POST',
-        body: form,
+        body: mode === 'login' ? { email: form.email, password: form.password } : form,
       });
       onSuccess(result);
     } catch (requestError) {
@@ -132,7 +132,12 @@ export function PostModal({ item, onClose, onSubmit }) {
     setError('');
     try {
       await onSubmit({
-        ...form,
+        type: form.type,
+        title: form.title,
+        category: form.category,
+        description: form.description,
+        location: form.location,
+        verificationDetails: form.verificationDetails || '',
         occurredAt: new Date(`${form.occurredAt}T12:00:00`).toISOString(),
       });
     } catch (requestError) {

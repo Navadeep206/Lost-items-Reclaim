@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { BoardSection } from './components/BoardSection.jsx';
 import { AuthModal, ClaimModal, PostModal } from './components/Modals.jsx';
@@ -11,15 +11,21 @@ function App() {
   const [notice, setNotice] = useState(null);
   const [modal, setModal] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const sessionRevision = useRef(0);
 
   useEffect(() => {
     let active = true;
+    const revisionAtRequest = sessionRevision.current;
     api('/auth/me')
       .then(({ user }) => {
-        if (active) setSession(user ? { user } : null);
+        if (active && revisionAtRequest === sessionRevision.current) {
+          setSession(user ? { user } : null);
+        }
       })
       .catch((error) => {
-        if (active) setNotice({ kind: 'error', text: error.message });
+        if (active && revisionAtRequest === sessionRevision.current) {
+          setNotice({ kind: 'error', text: error.message });
+        }
       });
     return () => {
       active = false;
@@ -44,6 +50,7 @@ function App() {
   ).length;
 
   function signOut() {
+    sessionRevision.current += 1;
     setSession(null);
     setView('browse');
     api('/auth/logout', { method: 'POST' }).catch(() => {});
@@ -61,6 +68,7 @@ function App() {
   }
 
   function handleAuthSuccess(nextSession) {
+    sessionRevision.current += 1;
     const value = { user: nextSession.user };
     setSession(value);
     setView('browse');

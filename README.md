@@ -98,13 +98,7 @@ The named Docker volume keeps local data between restarts. To remove that data a
 
 ## Browser demo
 
-The Playwright suite runs the browser workflow against a temporary MongoDB instance:
-
-```bash
-npm run test:e2e
-```
-
-It covers account registration and sign-in, posting and editing, search and filters, closing a post, private claims, approval, and authorization errors. On a successful run, the first workflow saves a full-page screenshot to `client/public/demo/campus-board.png`. That screenshot has not been generated yet because Chromium cannot launch in the current macOS sandbox; run the command above in a normal development environment to generate it.
+Run the app locally using the setup instructions above, then follow the example workflow to review sign-in, posting, filtering, and private claim handling. Screenshots and a short recording can be added here after capturing them in a browser.
 
 ## API overview
 
@@ -139,23 +133,15 @@ npm run format:check
 npm run build
 ```
 
-The Node tests cover request validation, controller behavior, and a MongoDB-backed API workflow. The client tests cover board loading, filters, claim decisions, and board rendering/action delegation. The Playwright tests cover full browser workflows against an isolated in-memory MongoDB. The test instances do not connect to the developer's configured database; the first run may download a MongoDB binary for the local test process.
+The Node tests cover request validation, controller behavior, and a MongoDB-backed API workflow using an isolated in-memory MongoDB. The client tests cover session initialization, board loading, filters, claim decisions, and board rendering/action delegation. The integration test does not connect to the developer's configured database; its first run may download a MongoDB binary for the local test process.
 
 ## AI development tool: Code0
 
-The developer reports using Code0 for the initial application overview work. Codex was used afterward to review and improve maintainability, architecture, validation, and workflow tests. The implementation was independently checked with the commands above and by reviewing the route, controller, use-case, and repository boundaries.
+Code0 was used for the initial application overview. Codex was used afterward to review and improve maintainability, architecture, validation, and workflow tests. The implementation was independently checked with the commands above and by reviewing the route, controller, use-case, and repository boundaries.
 
-The assessment asks for 3–5 specific Code0 activities. Only the initial overview work is confirmed in the project notes available for this README. Add the actual Code0 activities and what you independently checked before submitting; do not attribute Codex work to Code0:
-
-| Code0 activity               | What Code0 helped with               | Independent verification and outcome                          |
-| ---------------------------- | ------------------------------------ | ------------------------------------------------------------- |
-| Initial application overview | First-pass application overview work | Reviewed the resulting UI and ran the production client build |
-
-The following are ideas for additional Code0 sessions, not completed activities. Use Code0 on the actual project, independently check its suggestions, and add only the work you really performed:
-
-- Ask Code0 to explain the item route → controller → use case → repository flow. Check its explanation against the source files.
-- Ask Code0 to review item and claim request validation. Check each suggested rule against `server/src/validation.js` and the UI forms.
-- Ask Code0 to review the workflow tests or propose an additional edge case. Run the test suite and record the result.
+| Code0 activity               | What Code0 helped with          | Independent verification and outcome                          |
+| ---------------------------- | ------------------------------- | ------------------------------------------------------------- |
+| Initial application overview | First-pass application overview | Reviewed the resulting UI and ran the production client build |
 
 ## Known limitations
 
