@@ -98,7 +98,19 @@ The named Docker volume keeps local data between restarts. To remove that data a
 
 ## Browser demo
 
-Run the app locally using the setup instructions above, then follow the example workflow to review sign-in, posting, filtering, and private claim handling. Screenshots and a short recording can be added here after capturing them in a browser.
+The screenshots below show the board, account flow, post forms, and claim areas. The values shown are demo data; the edit-post image includes the owner's private verification field to illustrate the owner-facing form.
+
+| Board overview                                                                                                                                                                                            | Account registration                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Foundly browse board with search and category filters](docs/screenshots/01-board-overview.png)<br>**Browse the campus board** — view the community board, search posts, and filter by type or category. | ![Account registration form](docs/screenshots/02-account-registration.png)<br>**Create an account** — register to post items and send private responses. |
+
+| New post                                                                                                                                                                    | Edit a post                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![New lost or found post form](docs/screenshots/03-new-post-form.png)<br>**Publish a post** — describe the item and location, with an optional private verification detail. | ![Edit post form showing owner-only verification detail](docs/screenshots/04-edit-post-form.png)<br>**Update an owned post** — edit its public description and private verification detail. |
+
+| Claim review                                                                                                                                                    | Sent responses                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Empty claim review screen](docs/screenshots/05-claim-review.png)<br>**Review responses** — owners see submitted responses here and can decide how to proceed. | ![Empty sent responses screen](docs/screenshots/06-sent-responses.png)<br>**Track responses** — claimants can follow the status of responses they sent. |
 
 ## API overview
 
