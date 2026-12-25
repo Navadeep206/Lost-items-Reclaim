@@ -137,11 +137,14 @@ The Node tests cover request validation, controller behavior, and a MongoDB-back
 
 ## AI development tool: Code0
 
-Code0 was used for the initial application overview. Codex was used afterward to review and improve maintainability, architecture, validation, and workflow tests. The implementation was independently checked with the commands above and by reviewing the route, controller, use-case, and repository boundaries.
+Code0 was used for the initial application overview and the follow-up activities listed below. Codex was also used to review maintainability, architecture, validation, and workflows. The resulting implementation was independently checked with the commands above and by reviewing the route, controller, use-case, and repository boundaries.
 
-| Code0 activity               | What Code0 helped with          | Independent verification and outcome                          |
-| ---------------------------- | ------------------------------- | ------------------------------------------------------------- |
-| Initial application overview | First-pass application overview | Reviewed the resulting UI and ran the production client build |
+| Code0 activity                          | What Code0 helped with                                                                                                                   | Independent verification and outcome                                                      |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Initial application overview            | First-pass application overview work                                                                                                     | Reviewed the resulting UI and ran the production client build                             |
+| Refactor board state into `useBoard`    | Extracted board data, filters, and item/claim actions into `client/src/hooks/useBoard.js` with Vitest unit tests                         | Verified hook and component tests via `npm run test:client`                               |
+| Modularize UI and add integration tests | Split `client/src/App.jsx` into focused components (`AppChrome`, `BoardCards`, `BoardSection`, `Modals`) and added `integration.test.js` | Verified server integration tests via `npm test` and client build via `npm run build`     |
+| Optimize read queries and session check | Reduced Mongoose read hydration in item/claim repositories and handled signed-out `/api/auth/me` checks as normal state                  | Reviewed repository queries and auth flow in `server/src/app.js` and `server/src/auth.js` |
 
 ## Known limitations
 
